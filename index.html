@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Firebase Login</title>
+</head>
+<body>
+  <h2>Signup</h2>
+  <input type="text" id="name" placeholder="Full Name" /><br>
+  <input type="email" id="email" placeholder="Email" /><br>
+  <input type="password" id="password" placeholder="Password" /><br>
+  <button onclick="signup()">Sign Up</button>
+
+  <h2>Login</h2>
+  <input type="email" id="login_email" placeholder="Email" /><br>
+  <input type="password" id="login_password" placeholder="Password" /><br>
+  <button onclick="login()">Login</button>
+  <br><br>
+  <button onclick="googleLogin()">Continue with Google</button>
+
+  <p id="message"></p>
+
+  <!-- Firebase SDK -->
+  <script type="module">
+    // Firebase SDK import
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAs9mHs4SsxoaWWhOfK_38xdtuFFlph0jw",
+      authDomain: "deepfake-e045a.firebaseapp.com",
+      projectId: "deepfake-e045a",
+      storageBucket: "deepfake-e045a.appspot.com",
+      messagingSenderId: "753010301701",
+      appId: "1:753010301701:web:dad1717d77b9389fec356c",
+      measurementId: "G-DCVDRVMF21"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+
+    // Sign up
+    window.signup = async function() {
+      const name = document.getElementById("name").value;
+      const email = document.getElementById("email").value;
+      const password = document.getElementById("password").value;
+
+      try {
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+        await setDoc(doc(db, "users", user.uid), {
+          name: name,
+          email: email
+        });
+        document.getElementById("message").innerText = "✅ Signup successful!";
+      } catch (error) {
+        document.getElementById("message").innerText = "❌ " + error.message;
+      }
+    };
+
+    // Login
+    window.login = async function() {
+      const email = document.getElementById("login_email").value;
+      const password = document.getElementById("login_password").value;
+
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+        document.getElementById("message").innerText = "✅ Login successful!";
+      } catch (error) {
+        document.getElementById("message").innerText = "❌ " + error.message;
+      }
+    };
+
+    // Google login
+    window.googleLogin = async function() {
+      try {
+        const result = await signInWithPopup(auth, provider);
+        const user = result.user;
+
+        // Save to Firestore if new
+        await setDoc(doc(db, "users", user.uid), {
+          name: user.displayName,
+          email: user.email
+        }, { merge: true });
+
+        document.getElementById("message").innerText = "✅ Google sign-in successful!";
+      } catch (error) {
+        document.getElementById("message").innerText = "❌ " + error.message;
+      }
+    };
+  </script>
+</body>
+</html>
